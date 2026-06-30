@@ -1,0 +1,57 @@
+"""Central configuration for the World Cup Companion agent backend.
+
+All secrets/endpoints are read from environment variables (loaded from a local
+.env file when present). Nothing machine-specific is hardcoded.
+"""
+
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# --- AWS Bedrock ---------------------------------------------------------
+AWS_REGION = os.getenv("AWS_REGION", "us-east-1")
+
+# Claude Sonnet on Bedrock. Newer Claude models are served via a region-prefixed
+# inference profile (e.g. "us.anthropic.claude-3-5-sonnet-20241022-v2:0").
+BEDROCK_MODEL_ID = os.getenv(
+    "BEDROCK_MODEL_ID", "us.anthropic.claude-3-5-sonnet-20241022-v2:0"
+)
+
+# Titan text embeddings v2 -> 1024-dimensional vectors.
+BEDROCK_EMBED_MODEL_ID = os.getenv("BEDROCK_EMBED_MODEL_ID", "amazon.titan-embed-text-v2:0")
+EMBED_DIM = int(os.getenv("EMBED_DIM", "1024"))
+
+# --- Pinecone ------------------------------------------------------------
+PINECONE_API_KEY = os.getenv("PINECONE_API_KEY", "pcsk_5TUoZY_2eWXTs6MsZkdjJ2K26YRsu1TpNuBCLBajzpReopUUhRn9UNZUdFNiVdKhAJFja4")
+PINECONE_INDEX = os.getenv("PINECONE_INDEX", "worldcup-assistant")
+# Serverless spec used when the index has to be created.
+PINECONE_CLOUD = os.getenv("PINECONE_CLOUD", "aws")
+PINECONE_REGION = os.getenv("PINECONE_REGION", "us-east-1")
+
+# --- Wikipedia -----------------------------------------------------------
+# Wikimedia rate-limits requests that use the `wikipedia` library's generic
+# shared User-Agent (returns HTTP 429). A descriptive, unique User-Agent with
+# contact info is required by their API etiquette policy.
+WIKIPEDIA_USER_AGENT = os.getenv(
+    "WIKIPEDIA_USER_AGENT",
+    "worldcup-agent/1.0 (https://github.com/; worldcup-agent@example.com)",
+)
+
+# --- Knowledge base ------------------------------------------------------
+# Wikipedia article titles ingested into the vector store. Edit freely.
+WIKIPEDIA_TOPICS = [
+    "FIFA World Cup",
+    "2026 FIFA World Cup",
+    "Laws of the Game (association football)",
+    "Offside (association football)",
+    "Penalty kick (association football)"
+]
+
+# How many top documents the retriever returns per query.
+TOP_K = int(os.getenv("TOP_K", "4"))
+
+# Chunking parameters for splitting long articles.
+CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "800"))
+CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "120"))

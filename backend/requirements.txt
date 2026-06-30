@@ -1,0 +1,13 @@
+# Agentic RAG backend — Claude (AWS Bedrock) + Pinecone + LangChain
+langchain
+langchain-aws
+langchain-classic
+langchain-community
+langchain-pinecone
+langchain-text-splitters
+pinecone>=6.0.0,<8.0.0
+wikipedia
+fastapi
+uvicorn
+pydantic
+python-dotenv
