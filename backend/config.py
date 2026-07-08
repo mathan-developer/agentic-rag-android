@@ -19,12 +19,15 @@ BEDROCK_MODEL_ID = os.getenv(
     "BEDROCK_MODEL_ID", "us.anthropic.claude-3-5-sonnet-20241022-v2:0"
 )
 
-# Titan text embeddings v2 -> 1024-dimensional vectors.
+# Embeddings run via the HuggingFace Inference API (Bedrock embedding models are
+# blocked by org policy). all-MiniLM-L6-v2 -> 384-dimensional vectors.
+# BEDROCK_EMBED_MODEL_ID is retained for reference but no longer used.
 BEDROCK_EMBED_MODEL_ID = os.getenv("BEDROCK_EMBED_MODEL_ID", "amazon.titan-embed-text-v2:0")
-EMBED_DIM = int(os.getenv("EMBED_DIM", "1024"))
+EMBED_DIM = int(os.getenv("EMBED_DIM", "384"))
+EMBED_MODEL_NAME = os.getenv("EMBED_MODEL_NAME", "sentence-transformers/all-MiniLM-L6-v2")
 
 # --- Pinecone ------------------------------------------------------------
-PINECONE_API_KEY = os.getenv("PINECONE_API_KEY", "pcsk_5TUoZY_2eWXTs6MsZkdjJ2K26YRsu1TpNuBCLBajzpReopUUhRn9UNZUdFNiVdKhAJFja4")
+PINECONE_API_KEY = os.getenv("PINECONE_API_KEY", "")
 PINECONE_INDEX = os.getenv("PINECONE_INDEX", "worldcup-assistant")
 # Serverless spec used when the index has to be created.
 PINECONE_CLOUD = os.getenv("PINECONE_CLOUD", "aws")

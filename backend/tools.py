@@ -9,14 +9,13 @@ from functools import lru_cache
 
 import wikipedia
 from langchain_core.tools.retriever import create_retriever_tool
-from langchain_aws import BedrockEmbeddings
+from langchain_huggingface import HuggingFaceEndpointEmbeddings
 from langchain_community.tools import WikipediaQueryRun
 from langchain_community.utilities import WikipediaAPIWrapper
 from langchain_pinecone import PineconeVectorStore
 
 from config import (
-    AWS_REGION,
-    BEDROCK_EMBED_MODEL_ID,
+    EMBED_MODEL_NAME,
     PINECONE_INDEX,
     TOP_K,
     WIKIPEDIA_USER_AGENT,
@@ -27,10 +26,7 @@ wikipedia.set_user_agent(WIKIPEDIA_USER_AGENT)
 
 @lru_cache(maxsize=1)
 def get_retriever():
-    print("PineconeVectorStore")
-    embeddings = BedrockEmbeddings(
-        model_id=BEDROCK_EMBED_MODEL_ID, region_name=AWS_REGION
-    )
+    embeddings = HuggingFaceEndpointEmbeddings(model=EMBED_MODEL_NAME)
     vectorstore = PineconeVectorStore.from_existing_index(
         index_name=PINECONE_INDEX, embedding=embeddings
     )

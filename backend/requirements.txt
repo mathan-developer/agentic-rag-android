@@ -5,6 +5,7 @@ langchain-classic
 langchain-community
 langchain-pinecone
 langchain-text-splitters
+langchain-huggingface
 pinecone>=6.0.0,<8.0.0
 wikipedia
 fastapi
