@@ -58,3 +58,10 @@ TOP_K = int(os.getenv("TOP_K", "4"))
 # Chunking parameters for splitting long articles.
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "800"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "120"))
+
+# --- Uploaded-file mini-RAG ----------------------------------------------
+# Chunking strategy applied to an uploaded text/PDF file before embedding.
+# One of: fixed | recursive | token | semantic. Swap freely to compare.
+CHUNK_STRATEGY = os.getenv("CHUNK_STRATEGY", "recursive")
+# How many chunks to retrieve from the uploaded file for the question.
+FILE_TOP_K = int(os.getenv("FILE_TOP_K", "4"))
