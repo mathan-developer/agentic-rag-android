@@ -190,7 +190,6 @@ async def ask_file_stream(
     async def token_generator():
         try:
             async for chunk in llm.astream(messages):
-                print("FFFFFFFFF", chunk)
                 text = _extract_text(chunk.content)
                 if text:
                     yield text
