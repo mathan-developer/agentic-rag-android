@@ -8,7 +8,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material3.*
@@ -16,8 +19,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -25,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.mathan.worldcup.redux.ai.AiAction
 import com.mathan.worldcup.redux.ai.AiState
+import com.mathan.worldcup.util.rememberFilePicker
 import com.mathan.worldcup.viewmodel.AiViewModel
 
 @Composable
@@ -34,19 +40,30 @@ fun AiScreen(viewModel: AiViewModel = hiltViewModel()) {
     AiContent(
         state = state,
         onAskQuestion = { viewModel.dispatch(AiAction.AskQuestion(it)) },
+        onAskWithFile = { viewModel.dispatch(AiAction.AskWithFile(it)) },
+        onAttachFile = { name, bytes, mime ->
+            viewModel.dispatch(AiAction.AttachFile(name, bytes, mime))
+        },
+        onClearFile = { viewModel.dispatch(AiAction.ClearFile) },
         onClear = { viewModel.dispatch(AiAction.ClearAnswer()) }
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
 fun AiContent(
     state: AiState,
     onAskQuestion: (String) -> Unit,
+    onAskWithFile: (String) -> Unit = {},
+    onAttachFile: (String, ByteArray, String) -> Unit = { _, _, _ -> },
+    onClearFile: () -> Unit = {},
     onClear: () -> Unit
 ) {
     var questionText by remember { mutableStateOf("") }
     val scrollState = rememberScrollState()
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    val filePicker = rememberFilePicker(onFileSelected = onAttachFile)
 
     Scaffold(
         topBar = {
@@ -188,51 +205,92 @@ fun AiContent(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .padding(horizontal = 16.dp, vertical = 20.dp)
                         .navigationBarsPadding()
-                        .imePadding(),
-                    verticalAlignment = Alignment.CenterVertically
+                        .imePadding()
                 ) {
-                    OutlinedTextField(
-                        value = questionText,
-                        onValueChange = { questionText = it },
-                        placeholder = { Text("Ask about teams, rules, history...") },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(28.dp),
-                        trailingIcon = {
-                            if (questionText.isNotEmpty()) {
-                                IconButton(onClick = {
-                                    questionText = ""
-                                    onClear()
-                                }) {
-                                    Icon(Icons.Default.Clear, contentDescription = "Clear")
+                    AnimatedVisibility(visible = state.selectedFileName != null) {
+                        InputChip(
+                            selected = true,
+                            onClick = {},
+                            label = {
+                                Text(
+                                    text = state.selectedFileName ?: "",
+                                    maxLines = 1
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.AttachFile,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = onClearFile,
+                                    modifier = Modifier.size(18.dp)
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = "Remove file")
                                 }
-                            }
-                        },
-                        maxLines = 4,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                            },
+                            modifier = Modifier.padding(bottom = 8.dp)
                         )
-                    )
+                    }
 
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    FloatingActionButton(
-                        onClick = {
-                            if (questionText.isNotBlank()) {
-                                onAskQuestion(questionText)
-                            }
-                        },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        shape = RoundedCornerShape(16.dp),
-                        elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp),
-                        modifier = Modifier.size(52.dp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
+                        IconButton(onClick = { filePicker.launch("*/*") }) {
+                            Icon(Icons.Default.Add, contentDescription = "Attach file")
+                        }
+
+                        OutlinedTextField(
+                            value = questionText,
+                            onValueChange = { questionText = it },
+                            placeholder = { Text("Ask something...") },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(28.dp),
+                            trailingIcon = {
+                                if (questionText.isNotEmpty()) {
+                                    IconButton(onClick = {
+                                        questionText = ""
+                                        onClear()
+                                    }) {
+                                        Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                    }
+                                }
+                            },
+                            maxLines = 4,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                            )
+                        )
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        FloatingActionButton(
+                            onClick = {
+                                if (questionText.isNotBlank()) {
+                                    keyboardController?.hide()
+                                    if (state.selectedFileName != null) {
+                                        onAskWithFile(questionText)
+                                    } else {
+                                        onAskQuestion(questionText)
+                                    }
+                                }
+                            },
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            shape = RoundedCornerShape(16.dp),
+                            elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp),
+                            modifier = Modifier.size(52.dp)
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
+                        }
                     }
                 }
             }

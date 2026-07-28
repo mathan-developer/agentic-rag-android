@@ -18,6 +18,25 @@ class AiMiddleware(private val repository: AiRepository) : Middleware<AiState> {
                     store.dispatch(AiAction.Error(e.message ?: "Unknown Error"))
                 }
             }
+
+            is AiAction.AskWithFile -> {
+                val bytes = state.fileBytes
+                val mime = state.fileMime
+                val name = state.selectedFileName
+                if (bytes == null || mime == null || name == null) {
+                    store.dispatch(AiAction.Error("No file selected"))
+                    return
+                }
+                try {
+                    repository.askWithFileStream(action.question, bytes, mime, name)
+                        .collect { token ->
+                            store.dispatch(AiAction.AnswerToken(token))
+                        }
+                    store.dispatch(AiAction.StreamCompleted)
+                } catch (e: Exception) {
+                    store.dispatch(AiAction.Error(e.message ?: "Unknown Error"))
+                }
+            }
         }
     }
 }
