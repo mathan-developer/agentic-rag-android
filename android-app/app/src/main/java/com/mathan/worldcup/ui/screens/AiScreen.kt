@@ -28,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.mathan.worldcup.ui.components.MarkdownText
 import com.mathan.worldcup.redux.ai.AiAction
 import com.mathan.worldcup.redux.ai.AiState
 import com.mathan.worldcup.ui.components.AttachmentSheet
@@ -189,12 +190,15 @@ fun AiContent(
                                     Spacer(modifier = Modifier.height(8.dp))
                                 }
 
-                                Text(
-                                    text = if (state.isLoading && state.answer.isEmpty())
-                                        "Thinking..." else state.answer,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    lineHeight = 24.sp
-                                )
+                                if (state.isLoading && state.answer.isEmpty()) {
+                                    Text(
+                                        text = "Thinking...",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        lineHeight = 24.sp
+                                    )
+                                } else {
+                                    MarkdownText(markdown = state.answer)
+                                }
                             }
                         }
 

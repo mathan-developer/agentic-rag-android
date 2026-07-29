@@ -28,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.mathan.worldcup.ui.components.MarkdownText
 import com.mathan.worldcup.redux.chef.ChefAction
 import com.mathan.worldcup.redux.chef.ChefState
 import com.mathan.worldcup.ui.components.AttachmentSheet
@@ -183,12 +184,15 @@ fun FridgeChefContent(
                                     Spacer(modifier = Modifier.height(8.dp))
                                 }
 
-                                Text(
-                                    text = if (state.isLoading && state.answer.isEmpty())
-                                        "Checking the pantry..." else state.answer,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    lineHeight = 24.sp
-                                )
+                                if (state.isLoading && state.answer.isEmpty()) {
+                                    Text(
+                                        text = "Checking the pantry...",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        lineHeight = 24.sp
+                                    )
+                                } else {
+                                    MarkdownText(markdown = state.answer)
+                                }
                             }
                         }
 
