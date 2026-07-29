@@ -59,6 +59,13 @@ TOP_K = int(os.getenv("TOP_K", "4"))
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "800"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "120"))
 
+# --- Fridge Chef ----------------------------------------------------------
+# Tavily web search for recipe_search (free tier: app.tavily.com).
+TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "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")
+# USDA FoodData Central for nutrition_lookup. DEMO_KEY works out of the box
+# with low rate limits; get a free key at fdc.nal.usda.gov/api-key-signup.
+USDA_API_KEY = os.getenv("USDA_API_KEY", "DEMO_KEY")
+
 # --- Uploaded-file mini-RAG ----------------------------------------------
 # Chunking strategy applied to an uploaded text/PDF file before embedding.
 # One of: fixed | recursive | token | semantic. Swap freely to compare.

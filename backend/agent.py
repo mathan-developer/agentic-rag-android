@@ -1,10 +1,16 @@
-"""Claude (AWS Bedrock) tool-calling agent — the agentic RAG core."""
+"""Claude (AWS Bedrock) tool-calling agent — the agentic RAG core.
+
+Built with LangGraph: `create_agent` compiles the agent into a LangGraph
+state graph (model node <-> tool node) instead of the legacy AgentExecutor
+loop. Invocation uses the messages format:
+
+    agent.invoke({"messages": [{"role": "user", "content": "..."}]})
+"""
 
 from functools import lru_cache
 
-from langchain_classic.agents import AgentExecutor, create_tool_calling_agent
+from langchain.agents import create_agent
 from langchain_aws import ChatBedrockConverse
-from langchain_core.prompts import ChatPromptTemplate
 
 from config import AWS_REGION, BEDROCK_MODEL_ID
 from tools import get_tools
@@ -29,26 +35,17 @@ def get_agent_executor():
         region_name=AWS_REGION,
         temperature=0,
     )
-
-    prompt = ChatPromptTemplate.from_messages(
-        [
-            ("system", SYSTEM_PROMPT),
-            ("human", "{input}"),
-            ("placeholder", "{agent_scratchpad}"),
-        ]
-    )
-
-    tools = get_tools()
-    agent = create_tool_calling_agent(llm, tools, prompt)
-    return AgentExecutor(agent=agent, tools=tools, verbose=True)
+    return create_agent(llm, get_tools(), system_prompt=SYSTEM_PROMPT)
 
 
 if __name__ == "__main__":
-    executor = get_agent_executor()
+    agent = get_agent_executor()
     while True:
         try:
             question = input("\nAsk about the World Cup: ")
         except (EOFError, KeyboardInterrupt):
             break
-        result = executor.invoke({"input": question})
-        print("\n" + result["output"])
+        result = agent.invoke(
+            {"messages": [{"role": "user", "content": question}]}
+        )
+        print("\n" + result["messages"][-1].text)

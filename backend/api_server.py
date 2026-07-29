@@ -18,6 +18,7 @@ from langchain_huggingface import HuggingFaceEndpointEmbeddings
 from pydantic import BaseModel
 
 from agent import get_agent_executor
+from chef_agent import get_chef_executor
 from chunking import get_splitter
 from config import AWS_REGION, BEDROCK_MODEL_ID, CHUNK_STRATEGY, EMBED_MODEL_NAME, FILE_TOP_K
 
@@ -28,6 +29,12 @@ FILE_SYSTEM_PROMPT = (
     "You are a helpful assistant. Answer the user's question using ONLY the "
     "attached file. If the file does not contain the answer, say so clearly. "
     "Keep answers concise."
+)
+
+INGREDIENT_VISION_PROMPT = (
+    "List every food ingredient you can identify in this image. Reply with a "
+    "short comma-separated list only (e.g. 'paneer, spinach, eggs, curd'). "
+    "If nothing edible is visible, reply exactly: NONE"
 )
 
 app = FastAPI(title="World Cup Companion Agent")
@@ -65,33 +72,45 @@ def health():
     return {"status": "ok"}
 
 
+def _agent_input(text: str) -> dict:
+    """LangGraph agents take a messages list instead of a plain input string."""
+    return {"messages": [{"role": "user", "content": text}]}
+
+
+async def _stream_agent_tokens(agent, text: str):
+    """Yield answer tokens from a LangGraph agent; log tool calls to the
+    server console so the runtime tool choice stays visible (the old
+    AgentExecutor verbose=True equivalent)."""
+    try:
+        async for event in agent.astream_events(_agent_input(text), version="v2"):
+            kind = event["event"]
+            if kind == "on_chat_model_stream":
+                chunk_text = _extract_text(event["data"]["chunk"].content)
+                if chunk_text:
+                    yield chunk_text
+            elif kind == "on_tool_start":
+                print(f"[tool] {event['name']} <- {event['data'].get('input')}")
+            elif kind == "on_tool_end":
+                output = str(event["data"].get("output", ""))[:120]
+                print(f"[tool] {event['name']} -> {output!r}")
+    except Exception as exc:
+        yield f"\n[error] {exc}"
+
+
 @app.post("/ask")
 async def ask(q: Question):
     try:
-        result = await get_agent_executor().ainvoke({"input": q.question})
+        result = await get_agent_executor().ainvoke(_agent_input(q.question))
     except Exception as exc:  # surface a clean error to the client
         raise HTTPException(status_code=502, detail=str(exc)) from exc
-    return {"answer": result["output"]}
+    return {"answer": _extract_text(result["messages"][-1].content)}
 
 
 @app.post("/ask/stream")
 async def ask_stream(q: Question):
-    executor = get_agent_executor()
-
-    async def token_generator():
-        try:
-            async for event in executor.astream_events(
-                {"input": q.question}, version="v2"
-            ):
-                if event["event"] == "on_chat_model_stream":
-                    text = _extract_text(event["data"]["chunk"].content)
-                    if text:
-                        yield text
-        except Exception as exc:
-            yield f"\n[error] {exc}"
-
     return StreamingResponse(
-        token_generator(), media_type="text/plain; charset=utf-8"
+        _stream_agent_tokens(get_agent_executor(), q.question),
+        media_type="text/plain; charset=utf-8",
     )
 
 
@@ -161,6 +180,73 @@ def _build_file_content(question: str, data: bytes, content_type: str, filename:
             "text": f"Context from '{filename}':\n\n{context}\n\nQuestion: {question}",
         }
     ]
+
+
+async def _extract_ingredients_from_image(data: bytes, content_type: str) -> str:
+    """One vision call: fridge/ingredient photo -> comma-separated ingredient
+    list. The chef agent itself stays text-only."""
+    media_type = "image/jpeg" if content_type == "image/jpg" else content_type
+    llm = ChatBedrockConverse(
+        model=BEDROCK_MODEL_ID, region_name=AWS_REGION, temperature=0
+    )
+    message = HumanMessage(
+        content=[
+            {"type": "text", "text": INGREDIENT_VISION_PROMPT},
+            {
+                "type": "image",
+                "source": {
+                    "type": "base64",
+                    "media_type": media_type,
+                    "data": base64.b64encode(data).decode(),
+                },
+            },
+        ]
+    )
+    result = await llm.ainvoke([message])
+    return _extract_text(result.content).strip()
+
+
+@app.post("/cook/stream")
+async def cook_stream(
+    question: str = Form(...),
+    file: UploadFile | None = File(None),
+):
+    """Fridge Chef: ingredients as text and/or a fridge photo. Streams the
+    chef agent's answer as plain text tokens."""
+    agent_input = question
+
+    print(f"[question] {question}")
+
+    if file is not None:
+        data = await file.read()
+        if len(data) > MAX_FILE_BYTES:
+            raise HTTPException(status_code=413, detail="File exceeds 2 MB limit.")
+        if not data:
+            raise HTTPException(status_code=400, detail="Empty file.")
+        ctype = (file.content_type or "").lower()
+        if ctype not in IMAGE_TYPES:
+            raise HTTPException(
+                status_code=415, detail="Only image uploads are supported here."
+            )
+
+        try:
+            ingredients = await _extract_ingredients_from_image(data, ctype)
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        if not ingredients or ingredients.upper() == "NONE":
+            raise HTTPException(
+                status_code=422,
+                detail="Could not spot any ingredients in the photo. "
+                "Try a clearer photo or type the ingredients instead.",
+            )
+        agent_input = (
+            f"{question}\n\nIngredients visible in the user's photo: {ingredients}"
+        )
+
+    return StreamingResponse(
+        _stream_agent_tokens(get_chef_executor(), agent_input),
+        media_type="text/plain; charset=utf-8",
+    )
 
 
 @app.post("/ask/file/stream")

@@ -30,7 +30,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.mathan.worldcup.redux.ai.AiAction
 import com.mathan.worldcup.redux.ai.AiState
+import com.mathan.worldcup.ui.components.AttachmentSheet
 import com.mathan.worldcup.util.rememberFilePicker
+import com.mathan.worldcup.util.rememberImagePicker
 import com.mathan.worldcup.viewmodel.AiViewModel
 
 @Composable
@@ -60,10 +62,13 @@ fun AiContent(
     onClear: () -> Unit
 ) {
     var questionText by remember { mutableStateOf("") }
+    var showAttachSheet by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     val keyboardController = LocalSoftwareKeyboardController.current
 
     val filePicker = rememberFilePicker(onFileSelected = onAttachFile)
+    // Created at screen level so the launcher survives the sheet dismissing.
+    val imagePicker = rememberImagePicker(onImage = onAttachFile)
 
     Scaffold(
         topBar = {
@@ -243,7 +248,7 @@ fun AiContent(
                     Row(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = { filePicker.launch("*/*") }) {
+                        IconButton(onClick = { showAttachSheet = true }) {
                             Icon(Icons.Default.Add, contentDescription = "Attach file")
                         }
 
@@ -295,6 +300,14 @@ fun AiContent(
                 }
             }
         }
+    }
+
+    if (showAttachSheet) {
+        AttachmentSheet(
+            onDismiss = { showAttachSheet = false },
+            imagePicker = imagePicker,
+            onBrowseFiles = { filePicker.launch("*/*") }
+        )
     }
 }
 

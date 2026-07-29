@@ -24,6 +24,16 @@ interface AiApi {
         @Part("question") question: RequestBody,
         @Part file: MultipartBody.Part
     ): ResponseBody
+
+    /** Fridge Chef: question is required, image is optional (Retrofit skips
+     *  null parts, so text-only requests are plain multipart without a file). */
+    @Streaming
+    @Multipart
+    @POST("cook/stream")
+    suspend fun cookStream(
+        @Part("question") question: RequestBody,
+        @Part file: MultipartBody.Part?
+    ): ResponseBody
 }
 
 data class AiRequest(val question: String)

@@ -51,4 +51,30 @@ class AiRepository @Inject constructor(
             }
         }
     }.flowOn(Dispatchers.IO)
+
+    /** Fridge Chef: ingredients as text and/or a fridge photo. */
+    fun cookStream(
+        question: String,
+        imageBytes: ByteArray? = null,
+        imageMime: String? = null,
+        imageName: String? = null
+    ): Flow<String> = flow {
+        val questionPart = question.toRequestBody("text/plain".toMediaType())
+        val filePart = if (imageBytes != null && imageMime != null) {
+            MultipartBody.Part.createFormData(
+                "file",
+                imageName ?: "fridge.jpg",
+                imageBytes.toRequestBody(imageMime.toMediaType())
+            )
+        } else null
+        val body = api.cookStream(questionPart, filePart)
+        body.byteStream().bufferedReader().use { reader ->
+            val buffer = CharArray(256)
+            while (true) {
+                val count = reader.read(buffer)
+                if (count == -1) break
+                if (count > 0) emit(String(buffer, 0, count))
+            }
+        }
+    }.flowOn(Dispatchers.IO)
 }

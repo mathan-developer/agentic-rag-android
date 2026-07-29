@@ -1,7 +1,7 @@
-# Agentic RAG backend — Claude (AWS Bedrock) + Pinecone + LangChain
+# Agentic RAG backend — Claude (AWS Bedrock) + Pinecone + LangChain/LangGraph
+# (langchain 1.x ships create_agent, which compiles to a LangGraph state graph)
 langchain
 langchain-aws
-langchain-classic
 langchain-community
 langchain-pinecone
 langchain-text-splitters
@@ -14,3 +14,6 @@ pydantic
 python-dotenv
 python-multipart
 pypdf
+# Fridge Chef tools (recipe_search / fetch_recipe / nutrition_lookup)
+requests
+beautifulsoup4
