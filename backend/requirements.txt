@@ -14,6 +14,9 @@ pydantic
 python-dotenv
 python-multipart
 pypdf
+# Document-level chunking (ingest_file.py): page/layout/caption strategies
+pymupdf
+pymupdf4llm
 # Fridge Chef tools (recipe_search / fetch_recipe / nutrition_lookup)
 requests
 beautifulsoup4

@@ -66,9 +66,14 @@ TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "tvly-dev-3yK5uz-XYfJIPXs5tDksXWyvf
 # with low rate limits; get a free key at fdc.nal.usda.gov/api-key-signup.
 USDA_API_KEY = os.getenv("USDA_API_KEY", "DEMO_KEY")
 
-# --- Uploaded-file mini-RAG ----------------------------------------------
-# Chunking strategy applied to an uploaded text/PDF file before embedding.
-# One of: fixed | recursive | token | semantic. Swap freely to compare.
+# --- Uploaded-file mini-RAG / document ingestion --------------------------
+# Chunking strategy applied before embedding. Swap freely to compare.
+#   Text-level (any caller):        fixed | recursive | token | semantic
+#   Document-level (ingest_file.py): page | layout | caption
+# The upload endpoint falls back to `recursive` for document-level values.
 CHUNK_STRATEGY = os.getenv("CHUNK_STRATEGY", "recursive")
 # How many chunks to retrieve from the uploaded file for the question.
 FILE_TOP_K = int(os.getenv("FILE_TOP_K", "4"))
+# `caption` strategy: skip embedded images smaller than this (px) on either
+# side — they are almost always logos, bullets, or decorative rules.
+CAPTION_MIN_IMAGE_PX = int(os.getenv("CAPTION_MIN_IMAGE_PX", "64"))
